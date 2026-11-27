@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Aseguramiento desinfección corte</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: claro, de campo, sin adornos
+   IDEA: la planilla MIPE en papel, viva en el celular
+   PICTURE: el propio formato con firmas y la gráfica de cumplimiento
+   COLOUR and TYPE: verde hoja del cultivo, blanco papel, rojo para "No cumple"; Schibsted Grotesk
+   LAYOUT: una columna: encabezado, tarjetas por operario, acciones, formato y gráfica */
+:root{color-scheme:light dark;--bg:light-dark(#eef1ec,#121512);--panel:light-dark(#fff,#1c201c);--ink:light-dark(#141814,#eef1ec);--mut:light-dark(#5d665d,#a2aba2);--line:light-dark(#d3d9d1,#323832);--g:#2f7d3a;--gl:light-dark(#e2f0e3,#1f3522);--r:#c8371e;--rl:light-dark(#fbe6e1,#3a1f1a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 "Schibsted Grotesk",system-ui,sans-serif;overflow-x:clip}
+header{background:var(--g);color:#fff;padding:18px max(4vw,14px) 16px}
+header h1{margin:0;font-size:22px;line-height:1.15;text-wrap:balance}
+header p{margin:4px 0 0;font-size:14px;opacity:.9}
+main{max-width:860px;margin:auto;padding:14px max(4vw,12px) 120px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px}
+label{display:block;font-size:13px;color:var(--mut);margin-bottom:4px}
+input,textarea,select{width:100%;font:inherit;font-size:16px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus,textarea:focus,button:focus-visible{outline:3px solid #7fbf87;outline-offset:1px}
+input[readonly]{opacity:.8}
+textarea{min-height:44px;resize:vertical}
+h2{font-size:18px;margin:22px 0 10px}
+.row-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+.num{font-weight:700;background:var(--gl);color:var(--g);border-radius:8px;padding:2px 10px}
+.date{font-size:13px;color:var(--mut);white-space:nowrap}
+.cum{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0}
+button{font:inherit;font-weight:600;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--panel);color:var(--ink);padding:8px 14px;cursor:pointer}
+.si.on{background:var(--g);color:#fff;border-color:var(--g)}
+.no.on{background:var(--r);color:#fff;border-color:var(--r)}
+.sig{width:100%;min-height:70px;border:1.5px dashed var(--line);display:flex;align-items:center;justify-content:center;color:var(--mut);background:var(--bg)}
+.sig img{max-height:64px;max-width:100%;background:#fff;border-radius:6px}
+.del{border:0;background:none;color:var(--r);min-height:36px;padding:4px 8px}
+.add{width:100%;border-style:dashed}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--panel);border-top:1px solid var(--line);padding:10px max(3vw,10px) calc(10px + env(safe-area-inset-bottom));display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;z-index:5}
+.bar button{font-size:14px;line-height:1.15;padding:6px}
+.p{background:var(--g);color:#fff;border-color:var(--g)}
+.scroll{overflow-x:auto}
+table{border-collapse:collapse;width:100%;min-width:720px;background:#fff;color:#111;font-size:13px}
+th,td{border:1px solid #333;padding:4px 6px;text-align:center}
+td.l{text-align:left}td img{height:34px;display:block;margin:auto}
+.fh td{font-weight:700}
+.res{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:16px;align-items:center}
+.big{font-size:clamp(44px,12vw,72px);font-weight:700;line-height:1;color:var(--g)}
+.big.bad{color:var(--r)}
+.fig{position:relative;min-height:240px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.leg{display:flex;gap:14px;flex-wrap:wrap;font-size:14px;margin-top:8px}.leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hist button{width:100%;text-align:left;margin-bottom:6px;display:flex;justify-content:space-between;gap:8px}
+.badge{font-size:12px;padding:2px 8px;border-radius:20px;background:var(--gl);color:var(--g);white-space:nowrap}
+.lock{background:var(--rl);color:var(--r);padding:10px 12px;border-radius:10px;margin-bottom:12px;font-weight:600}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;align-items:center;justify-content:center;z-index:10;padding:12px}
+#modal.on{display:flex}
+.mbox{background:var(--panel);border-radius:14px;padding:14px;width:min(640px,100%)}
+#pad{width:100%;height:240px;background:#fff;border-radius:10px;touch-action:none;display:block;border:1px solid var(--line)}
+.mact{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:10px}
+#toast{position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#141814;color:#fff;padding:10px 16px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none;z-index:20;max-width:90vw}
+#toast.on{opacity:1}
+@media(max-width:600px){.res{grid-template-columns:1fr}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Aseguramiento de desinfección de herramientas en corte</h1>
+  <p>Flores Ubaté S.A.S · MIPE · Versión 2</p>
+</header>
+<main>
+  <div id="lockMsg"></div>
+  <section class="card grid">
+    <div><label for="area">Corte de</label><input id="area" placeholder="Ej. Statice"></div>
+    <div><label for="sem">Semana</label><input id="sem" inputmode="numeric"></div>
+    <div><label for="fec">Fecha del aseguramiento</label><input id="fec" type="date"></div>
+  </section>
+
+  <h2>Operarios evaluados</h2>
+  <div id="rows"></div>
+  <button class="add" id="addRow">+ Agregar operario</button>
+
+  <h2>Asegurador</h2>
+  <section class="card grid">
+    <div><label>Firma del asegurador</label><button class="sig" id="sigA">Toca para firmar</button></div>
+    <div><label for="cargo">Cargo</label><input id="cargo" value="Pasante MIPE" readonly></div>
+  </section>
+
+  <h2>Resultado</h2>
+  <section class="card" id="result"><p style="margin:0;color:var(--mut)">Toca “Calcular cumplimiento” cuando termines para ver el porcentaje y la gráfica.</p></section>
+
+  <h2>Formato</h2>
+  <div class="scroll"><table id="fmt"></table></div>
+
+  <h2>Aseguramientos guardados</h2>
+  <section class="card hist" id="hist"></section>
+  <button id="nuevo" style="width:100%">Iniciar aseguramiento nuevo</button>
+</main>
+
+<div class="bar">
+  <button id="bSave">Guardar aseguramiento</button>
+  <button id="bFin">Finalizar aseguramiento</button>
+  <button id="bCalc" class="p">Calcular cumplimiento</button>
+</div>
+
+<div id="modal"><div class="mbox">
+  <strong id="mTitle">Firma</strong>
+  <p style="margin:2px 0 8px;font-size:14px;color:var(--mut)">Firma con el dedo dentro del recuadro.</p>
+  <canvas id="pad"></canvas>
+  <div class="mact"><button id="mClear">Borrar</button><button id="mCancel">Cancelar</button><button id="mOk" class="p">OK</button></div>
+</div></div>
+<div id="toast"></div>
+
+<script>
+{
+const K='aseg_desinf_v1';
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const load=()=>{try{return JSON.parse(localStorage.getItem(K))||{cur:null,hist:[]}}catch(e){return{cur:null,hist:[]}}};
+let db=load();
+const persist=()=>{try{localStorage.setItem(K,JSON.stringify(db));return true}catch(e){return false}};
+const week=d=>{const t=new Date(Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()));const n=t.getUTCDay()||7;t.setUTCDate(t.getUTCDate()+4-n);const y=new Date(Date.UTC(t.getUTCFullYear(),0,1));return Math.ceil(((t-y)/864e5+1)/7)};
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const blankRow=()=>({nombre:'',bloque:'',cumple:'',obs:'',fecha:'',firma:''});
+const nuevo=()=>({id:Date.now(),area:'',sem:String(week(new Date())),fec:today(),rows:[blankRow(),blankRow(),blankRow()],firmaA:'',fin:false,pct:null});
+let a=db.cur||nuevo();
+const toast=m=>{const t=$('toast');t.textContent=m;t.classList.add('on');clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove('on'),2200)};
+const dmy=f=>{if(!f)return['','',''];const[y,m,d]=f.split('-');return[d,m,y.slice(2)]};
+
+function renderRows(){
+  $('rows').innerHTML=a.rows.map((r,i)=>`
+  <div class="card" data-i="${i}">
+    <div class="row-h"><span class="num">${i+1}</span><span class="date">${r.fecha?'Fecha: '+dmy(r.fecha).join('/'):'Fecha automática al marcar'}</span>${a.fin?'':`<button class="del" data-del="${i}">Quitar</button>`}</div>
+    <div class="grid">
+      <div style="grid-column:1/-1"><label>Nombre y apellido</label><input data-f="nombre" list="nombres" value="${esc(r.nombre)}" ${a.fin?'readonly':''}></div>
+      <div><label>Bloque</label><input data-f="bloque" inputmode="numeric" value="${esc(r.bloque)}" ${a.fin?'readonly':''}></div>
+    </div>
+    <div class="cum"><button class="si ${r.cumple==='SI'?'on':''}" data-c="SI" ${a.fin?'disabled':''}>Cumple</button><button class="no ${r.cumple==='NO'?'on':''}" data-c="NO" ${a.fin?'disabled':''}>No cumple</button></div>
+    <label>Observaciones</label><textarea data-f="obs" rows="1" ${a.fin?'readonly':''}>${esc(r.obs)}</textarea>
+    <label style="margin-top:10px">Firma</label>
+    <button class="sig" data-sig="${i}" ${a.fin?'disabled':''}>${r.firma?`<img alt="Firma" src="${esc(r.firma)}">`:'Toca para firmar'}</button>
+  </div>`).join('');
+  const names=[...new Set(db.hist.flatMap(h=>h.rows.map(r=>r.nombre)).filter(Boolean))];
+  let dl=$('nombres');if(!dl){dl=document.createElement('datalist');dl.id='nombres';document.body.append(dl)}
+  dl.innerHTML=names.map(n=>`<option value="${esc(n)}">`).join('');
+}
+function renderHead(){
+  $('area').value=a.area;$('sem').value=a.sem;$('fec').value=a.fec;
+  ['area','sem','fec'].forEach(id=>$(id).readOnly=a.fin);
+  $('sigA').innerHTML=a.firmaA?`<img alt="Firma asegurador" src="${esc(a.firmaA)}">`:'Toca para firmar';
+  $('sigA').disabled=a.fin;
+  $('lockMsg').innerHTML=a.fin?'<div class="lock">Aseguramiento finalizado: ya no se puede editar.</div>':'';
+  $('addRow').style.display=a.fin?'none':'';
+}
+const valid=()=>a.rows.filter(r=>r.cumple);
+function calc(){const v=valid();if(!v.length)return null;const si=v.filter(r=>r.cumple==='SI').length;return{si,no:v.length-si,tot:v.length,pct:Math.round(si*100/v.length*10)/10}}
+function renderFmt(){
+  const rows=a.rows.slice();while(rows.length<12)rows.push(blankRow());
+  const c=a.pct!=null?calc():null;
+  $('fmt').innerHTML=`
+  <tr class="fh"><td colspan="3" class="l">FLORES UBATÉ S.A.S<br>MIPE: FORMATO DE ASEGURAMIENTO DE DESINFECCIÓN DE HERRAMIENTAS EN CORTE DE</td><td colspan="5">${esc(a.area)}</td><td class="l" colspan="2">VERSIÓN 2<br>PÁGINA 1 DE 1</td></tr>
+  <tr class="fh"><td colspan="2" class="l">FLORES UBATÉ S.A.S</td><td colspan="8" class="l">SEMANA ${esc(a.sem)}</td></tr>
+  <tr><th rowspan="2">N°</th><th rowspan="2">NOMBRE Y APELLIDO</th><th colspan="2">CUMPLE</th><th rowspan="2">BLOQUE</th><th rowspan="2">DÍA</th><th rowspan="2">MES</th><th rowspan="2">AÑO</th><th rowspan="2">OBSERVACIONES</th><th rowspan="2">FIRMA</th></tr>
+  <tr><th>SI</th><th>NO</th></tr>
+  ${rows.map((r,i)=>{const[d,m,y]=dmy(r.fecha);return`<tr><td>${i+1}</td><td class="l">${esc(r.nombre)}</td><td>${r.cumple==='SI'?'X':''}</td><td>${r.cumple==='NO'?'X':''}</td><td>${esc(r.bloque)}</td><td>${d}</td><td>${m}</td><td>${y}</td><td class="l">${esc(r.obs)}</td><td>${r.firma?`<img alt="" src="${esc(r.firma)}">`:''}</td></tr>`}).join('')}
+  <tr><td colspan="2" class="l">INDICADOR DE CUMPLIMIENTO</td><td>${c?c.si:''}</td><td>${c?c.no:''}</td><td colspan="6"></td></tr>
+  <tr><td colspan="3">${a.firmaA?`<img alt="" src="${esc(a.firmaA)}">`:''}<b>ASEGURADOR</b></td><td colspan="4"><b>CARGO:</b> Pasante MIPE</td><td colspan="3"><b>CUMPLIMIENTO %:</b> ${a.pct!=null?a.pct+'%':''}</td></tr>`;
+}
+function renderResult(){
+  const c=a.pct!=null?calc():null;
+  if(!c){$('result').innerHTML='<p style="margin:0;color:var(--mut)">Toca “Calcular cumplimiento” cuando termines para ver el porcentaje y la gráfica.</p>';return}
+  $('result').innerHTML=`<div class="res"><div><div class="big ${c.pct<100?'bad':''}">${c.pct}%</div><p style="margin:6px 0 0">${c.si} de ${c.tot} operarios cumplen<br><small style="color:var(--mut)">Regla de tres: (${c.si} × 100) ÷ ${c.tot}</small></p></div><div><div class="fig"><svg id="chart"></svg></div><div class="leg"><span><i style="background:var(--g)"></i>Cumple ${c.si}</span><span><i style="background:var(--r)"></i>No cumple ${c.no}</span></div></div></div>`;
+  const s=$('chart');
+  const draw=()=>{const W=s.clientWidth,H=s.clientHeight;if(!W)return;const R=Math.min(W,H)/2-8,cx=W/2,cy=H/2,f=c.si/c.tot;
+    const arc=(p0,p1,col)=>{if(p1-p0>=.9999)return`<circle cx="${cx}" cy="${cy}" r="${R*.78}" fill="none" stroke="${col}" stroke-width="${R*.44}"/>`;const r=R*.78,a0=p0*2*Math.PI-Math.PI/2,a1=p1*2*Math.PI-Math.PI/2;return`<path d="M${cx+r*Math.cos(a0)} ${cy+r*Math.sin(a0)}A${r} ${r} 0 ${p1-p0>.5?1:0} 1 ${cx+r*Math.cos(a1)} ${cy+r*Math.sin(a1)}" fill="none" stroke="${col}" stroke-width="${R*.44}"/>`};
+    s.innerHTML=(f>0?arc(0,f,'#2f7d3a'):'')+(f<1?arc(f,1,'#c8371e'):'')+`<text x="${cx}" y="${cy+6}" text-anchor="middle" font-size="18" font-weight="700" fill="currentColor">${c.pct}%</text>`};
+  if(window._ro)window._ro.disconnect();window._ro=new ResizeObserver(draw);window._ro.observe(s);
+}
+function renderHist(){
+  $('hist').innerHTML=db.hist.length?db.hist.slice().reverse().map(h=>`<button data-h="${h.id}"><span>Sem ${esc(h.sem)} · ${esc(h.area||'Sin área')} · ${esc(h.fec)}</span><span class="badge">${h.fin?(h.pct!=null?h.pct+'%':'Finalizado'):'Borrador'}</span></button>`).join(''):'<p style="margin:0;color:var(--mut)">Aún no hay aseguramientos guardados en este celular.</p>';
+}
+function all(){renderHead();renderRows();renderFmt();renderResult();renderHist()}
+function save(silent){
+  a.area=$('area').value;a.sem=$('sem').value;a.fec=$('fec').value;
+  db.cur=a;const i=db.hist.findIndex(h=>h.id===a.id);const copy=JSON.parse(JSON.stringify(a));
+  if(i>=0)db.hist[i]=copy;else db.hist.push(copy);
+  const ok=persist();if(!silent)toast(ok?'Aseguramiento guardado':'No se pudo guardar en este navegador');renderHist();return ok;
+}
+
+$('rows').addEventListener('input',e=>{const f=e.target.dataset.f;if(!f)return;const i=+e.target.closest('[data-i]').dataset.i;a.rows[i][f]=e.target.value;renderFmt();db.cur=a;persist()});
+$('rows').addEventListener('click',e=>{
+  const b=e.target.closest('button');if(!b||a.fin)return;const i=+b.closest('[data-i]').dataset.i;
+  if(b.dataset.c){a.rows[i].cumple=b.dataset.c;a.rows[i].fecha=today();if(a.pct!=null)a.pct=calc().pct;all();db.cur=a;persist()}
+  else if(b.dataset.sig!=null)openPad(i);
+  else if(b.dataset.del!=null){a.rows.splice(i,1);if(!a.rows.length)a.rows.push(blankRow());all()}
+});
+['area','sem','fec'].forEach(id=>$(id).addEventListener('input',()=>{a[id]=$(id).value;renderFmt();db.cur=a;persist()}));
+$('addRow').onclick=()=>{a.rows.push(blankRow());renderRows();renderFmt()};
+$('sigA').onclick=()=>openPad('A');
+$('bSave').onclick=()=>save();
+$('bFin').onclick=()=>{
+  if(a.fin)return toast('Ya está finalizado');
+  if(!valid().length)return toast('Marca Cumple o No cumple al menos a un operario');
+  if(!a.firmaA)return toast('Falta la firma del asegurador');
+  if($('bFin').dataset.ask!=='1'){$('bFin').dataset.ask='1';$('bFin').textContent='Toca otra vez para confirmar';setTimeout(()=>{$('bFin').dataset.ask='';$('bFin').textContent='Finalizar aseguramiento'},3500);return}
+  $('bFin').dataset.ask='';$('bFin').textContent='Finalizar aseguramiento';
+  a.rows=a.rows.filter(r=>r.nombre||r.cumple);a.fin=true;a.pct=calc().pct;save(true);all();toast('Aseguramiento finalizado: '+a.pct+'%');
+};
+$('bCalc').onclick=()=>{const c=calc();if(!c)return toast('Aún no hay resultados para calcular');a.pct=c.pct;save(true);renderResult();renderFmt();renderHist();$('result').scrollIntoView({behavior:'smooth',block:'center'})};
+$('nuevo').onclick=()=>{if(!a.fin&&valid().length)save(true);a=nuevo();db.cur=a;persist();all();window.scrollTo(0,0);toast('Nuevo aseguramiento')};
+$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=db.hist.find(x=>String(x.id)===b.dataset.h);if(!h)return;a=JSON.parse(JSON.stringify(h));db.cur=a;persist();all();window.scrollTo(0,0)});
+
+/* firma */
+const pad=$('pad'),ctx=pad.getContext('2d');let target=null,drawing=false,dirty=false;
+function sizePad(){const r=pad.getBoundingClientRect(),d=window.devicePixelRatio||1;pad.width=r.width*d;pad.height=r.height*d;ctx.setTransform(d,0,0,d,0,0);ctx.lineWidth=2.4;ctx.lineCap='round';ctx.lineJoin='round';ctx.strokeStyle='#111';ctx.fillStyle='#fff';ctx.fillRect(0,0,r.width,r.height)}
+function openPad(t){target=t;dirty=false;$('mTitle').textContent=t==='A'?'Firma del asegurador':'Firma de '+(a.rows[t].nombre||'operario '+(t+1));$('modal').classList.add('on');requestAnimationFrame(sizePad)}
+const pos=e=>{const r=pad.getBoundingClientRect();return[e.clientX-r.left,e.clientY-r.top]};
+pad.addEventListener('pointerdown',e=>{drawing=true;dirty=true;pad.setPointerCapture(e.pointerId);const[x,y]=pos(e);ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x+.1,y+.1);ctx.stroke()});
+pad.addEventListener('pointermove',e=>{if(!drawing)return;const[x,y]=pos(e);ctx.lineTo(x,y);ctx.stroke()});
+['pointerup','pointercancel'].forEach(ev=>pad.addEventListener(ev,()=>drawing=false));
+$('mClear').onclick=sizePad;
+$('mCancel').onclick=()=>$('modal').classList.remove('on');
+$('mOk').onclick=()=>{if(!dirty)return toast('Dibuja la firma primero');
+  const c=document.createElement('canvas');c.width=360;c.height=Math.round(360*pad.height/pad.width);c.getContext('2d').drawImage(pad,0,0,c.width,c.height);
+  const url=c.toDataURL('image/png');if(target==='A')a.firmaA=url;else a.rows[target].firma=url;
+  $('modal').classList.remove('on');all();db.cur=a;persist();toast('Firma guardada')};
+
+all();
+}
+</script>
+</body>
+</html>

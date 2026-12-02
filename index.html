@@ -65,6 +65,7 @@ td.l{text-align:left}td img{height:34px;display:block;margin:auto}
 @media(max-width:600px){.res{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){#toast{transition:none}}
 </style>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 </head>
 <body>
 <header>
@@ -92,6 +93,7 @@ td.l{text-align:left}td img{height:34px;display:block;margin:auto}
   <h2>Resultado</h2>
   <section class="card" id="result"><p style="margin:0;color:var(--mut)">Toca “Calcular cumplimiento” cuando termines para ver el porcentaje y la gráfica.</p></section>
 
+  <button id="bPdf" class="p" style="width:100%;margin-bottom:8px">Descargar reporte PDF</button>
   <h2>Formato</h2>
   <div class="scroll"><table id="fmt"></table></div>
 
@@ -180,7 +182,7 @@ function renderResult(){
   if(window._ro)window._ro.disconnect();window._ro=new ResizeObserver(draw);window._ro.observe(s);
 }
 function renderHist(){
-  $('hist').innerHTML=db.hist.length?db.hist.slice().reverse().map(h=>`<button data-h="${h.id}"><span>Sem ${esc(h.sem)} · ${esc(h.area||'Sin área')} · ${esc(h.fec)}</span><span class="badge">${h.fin?(h.pct!=null?h.pct+'%':'Finalizado'):'Borrador'}</span></button>`).join(''):'<p style="margin:0;color:var(--mut)">Aún no hay aseguramientos guardados en este celular.</p>';
+  $('hist').innerHTML=db.hist.length?db.hist.slice().reverse().map(h=>`<button data-h="${h.id}"><span>Sem ${esc(h.sem)} · ${esc(h.area||'Sin área')} · ${esc(h.fec)}</span><span class="badge">${h.fin?(h.pct!=null?h.pct+'%':'Finalizado'):'Borrador'}</span></button><button data-pdf="${h.id}" style="margin:-2px 0 12px">Descargar PDF de este aseguramiento</button>`).join(''):'<p style="margin:0;color:var(--mut)">Aún no hay aseguramientos guardados en este celular.</p>';
 }
 function all(){renderHead();renderRows();renderFmt();renderResult();renderHist()}
 function save(silent){
@@ -210,8 +212,8 @@ $('bFin').onclick=()=>{
   a.rows=a.rows.filter(r=>r.nombre||r.cumple);a.fin=true;a.pct=calc().pct;save(true);all();toast('Aseguramiento finalizado: '+a.pct+'%');
 };
 $('bCalc').onclick=()=>{const c=calc();if(!c)return toast('Aún no hay resultados para calcular');a.pct=c.pct;save(true);renderResult();renderFmt();renderHist();$('result').scrollIntoView({behavior:'smooth',block:'center'})};
-$('nuevo').onclick=()=>{if(!a.fin&&valid().length)save(true);a=nuevo();db.cur=a;persist();all();window.scrollTo(0,0);toast('Nuevo aseguramiento')};
-$('hist').addEventListener('click',e=>{const b=e.target.closest('[data-h]');if(!b)return;const h=db.hist.find(x=>String(x.id)===b.dataset.h);if(!h)return;a=JSON.parse(JSON.stringify(h));db.cur=a;persist();all();window.scrollTo(0,0)});
+$('nuevo').onclick=()=>{if(a.rows.some(r=>r.nombre||r.cumple)||a.firmaA)save(true);a=nuevo();db.cur=a;persist();all();window.scrollTo(0,0);toast('Nuevo aseguramiento')};
+$('hist').addEventListener('click',e=>{const pb=e.target.closest('[data-pdf]');if(pb){const h=db.hist.find(x=>String(x.id)===pb.dataset.pdf);if(h)pdf(h);return}const b=e.target.closest('[data-h]');if(!b)return;const h=db.hist.find(x=>String(x.id)===b.dataset.h);if(!h)return;a=JSON.parse(JSON.stringify(h));db.cur=a;persist();all();window.scrollTo(0,0)});
 
 /* firma */
 const pad=$('pad'),ctx=pad.getContext('2d');let target=null,drawing=false,dirty=false;
@@ -227,6 +229,37 @@ $('mOk').onclick=()=>{if(!dirty)return toast('Dibuja la firma primero');
   const c=document.createElement('canvas');c.width=360;c.height=Math.round(360*pad.height/pad.width);c.getContext('2d').drawImage(pad,0,0,c.width,c.height);
   const url=c.toDataURL('image/png');if(target==='A')a.firmaA=url;else a.rows[target].firma=url;
   $('modal').classList.remove('on');all();db.cur=a;persist();toast('Firma guardada')};
+
+function donut(si,no){const c=document.createElement('canvas');c.width=c.height=400;const x=c.getContext('2d'),t=si+no,f=t?si/t:0;x.fillStyle='#fff';x.fillRect(0,0,400,400);x.lineWidth=90;
+  const seg=(a0,a1,col)=>{if(a1<=a0)return;x.strokeStyle=col;x.beginPath();x.arc(200,200,140,a0*2*Math.PI-Math.PI/2,a1*2*Math.PI-Math.PI/2);x.stroke()};
+  seg(0,f,'#2f7d3a');seg(f,1,'#c8371e');x.fillStyle='#141814';x.font='bold 58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((t?Math.round(f*1000)/10:0)+'%',200,204);return c.toDataURL('image/png')}
+function pdf(h){
+  if(!window.jspdf){toast('No se pudo cargar el generador de PDF. Revisa la conexión.');return}
+  const {jsPDF}=window.jspdf,d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
+  const rows=h.rows.filter(r=>r.nombre||r.cumple),v=rows.filter(r=>r.cumple),si=v.filter(r=>r.cumple==='SI').length,no=v.length-si,pct=v.length?Math.round(si*1000/v.length)/10:0;
+  d.setFillColor(47,125,58);d.rect(0,0,297,22,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(14);
+  d.text('FLORES UBATÉ S.A.S · MIPE',10,9);d.setFontSize(11);d.text('Formato de aseguramiento de desinfección de herramientas en corte',10,16);
+  d.setFont('helvetica','normal');d.text('Versión 2 · Página 1 de 1',287,9,{align:'right'});
+  d.setTextColor(20);d.setFontSize(11);d.text(`Corte de: ${h.area||'-'}     Semana: ${h.sem||'-'}     Fecha: ${h.fec||'-'}     Estado: ${h.fin?'Finalizado':'Borrador'}`,10,30);
+  const cols=[['N°',9],['Nombre y apellido',52],['SI',10],['NO',10],['Bloque',15],['Día',11],['Mes',11],['Año',11],['Observaciones',48],['Firma',38]];
+  let y=35,x0=10;const rh=11;
+  d.setFillColor(226,240,227);d.rect(x0,y,215,8,'F');d.setFont('helvetica','bold');d.setFontSize(9);
+  let x=x0;cols.forEach(([t,w])=>{d.rect(x,y,w,8);d.text(t,x+w/2,y+5.3,{align:'center'});x+=w});y+=8;d.setFont('helvetica','normal');
+  const all=rows.slice();while(all.length<12)all.push({});
+  all.forEach((r,i)=>{const[dd,mm,yy]=dmy(r.fecha);const vals=[String(i+1),r.nombre||'',r.cumple==='SI'?'X':'',r.cumple==='NO'?'X':'',r.bloque||'',dd,mm,yy,r.obs||''];x=x0;
+    cols.forEach(([t,w],k)=>{d.rect(x,y,w,rh);if(k<9){const txt=d.splitTextToSize(String(vals[k]),w-2).slice(0,2);d.text(txt,k===1||k===8?x+1.5:x+w/2,y+(txt.length>1?4.3:6.8),{align:k===1||k===8?'left':'center'})}
+      else if(r.firma){try{d.addImage(r.firma,'PNG',x+1,y+.8,w-2,rh-1.6)}catch(e){}}x+=w});y+=rh});
+  d.setFont('helvetica','bold');d.rect(x0,y,61,8);d.text('Indicador de cumplimiento',x0+1.5,y+5.3);d.rect(x0+61,y,10,8);d.text(String(si),x0+66,y+5.3,{align:'center'});d.rect(x0+71,y,10,8);d.text(String(no),x0+76,y+5.3,{align:'center'});
+  y+=14;d.setFontSize(10);d.text('Asegurador:',x0,y+6);if(h.firmaA){try{d.addImage(h.firmaA,'PNG',x0+22,y-2,45,16)}catch(e){}}d.line(x0+22,y+14,x0+70,y+14);
+  d.text('Cargo: Pasante MIPE',x0+80,y+6);d.text(`Cumplimiento %: ${v.length?pct+'%':'-'}`,x0+140,y+6);
+  d.setFontSize(13);d.text('Resultado del aseguramiento',255,40,{align:'center'});d.addImage(donut(si,no),'PNG',230,46,50,50);
+  d.setFontSize(10);d.setFillColor(47,125,58);d.rect(232,104,4,4,'F');d.setFont('helvetica','normal');d.text(`Cumple: ${si}`,238,107.5);d.setFillColor(200,55,30);d.rect(232,111,4,4,'F');d.text(`No cumple: ${no}`,238,114.5);
+  d.text(`Evaluados: ${v.length}`,232,123);d.setFontSize(8);d.setTextColor(90);d.text(d.splitTextToSize(`Regla de tres: (${si} × 100) ÷ ${v.length||0} = ${pct}%`,55),232,130);
+  d.setFontSize(8);d.text('Generado: '+new Date().toLocaleString('es-CO'),287,203,{align:'right'});
+  const name=`Aseguramiento_${(h.area||'corte').replace(/[^\w-]+/g,'_')}_Sem${h.sem||''}_${h.fec||''}.pdf`;
+  try{d.save(name);toast('Descargando PDF')}catch(e){toast('Este navegador bloqueó la descarga')}
+}
+$('bPdf').onclick=()=>{a.area=$('area').value;a.sem=$('sem').value;a.fec=$('fec').value;if(!a.rows.some(r=>r.cumple))return toast('Aún no hay resultados para el reporte');save(true);pdf(a)};
 
 all();
 }

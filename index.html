@@ -96,6 +96,7 @@ td.l{text-align:left}td img{height:34px;display:block;margin:auto}
   <button id="bPdf" class="p" style="width:100%;margin-bottom:8px">Descargar reporte PDF</button>
   <h2>Formato</h2>
   <div class="scroll"><table id="fmt"></table></div>
+  <button id="bFmt" style="width:100%;margin-top:8px">Descargar formato del aseguramiento (PDF)</button>
 
   <h2>Aseguramientos guardados</h2>
   <section class="card hist" id="hist"></section>
@@ -257,8 +258,14 @@ function pdf(h){
   d.text(`Evaluados: ${v.length}`,232,123);d.setFontSize(8);d.setTextColor(90);d.text(d.splitTextToSize(`Regla de tres: (${si} × 100) ÷ ${v.length||0} = ${pct}%`,55),232,130);
   d.setFontSize(8);d.text('Generado: '+new Date().toLocaleString('es-CO'),287,203,{align:'right'});
   const name=`Aseguramiento_${(h.area||'corte').replace(/[^\w-]+/g,'_')}_Sem${h.sem||''}_${h.fec||''}.pdf`;
-  try{d.save(name);toast('Descargando PDF')}catch(e){toast('Este navegador bloqueó la descarga')}
+  saveFile(d,name);
 }
+let dl=null;try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(x=>dl=x).catch(()=>{})}catch(e){}
+async function saveFile(d,name){
+  if(dl){try{await dl.save({filename:name,data:d.output('blob')});toast('Formato descargado');return}catch(e){if(e&&/declin|cancel|abort/i.test(String(e.code||e.message)))return toast('Descarga cancelada')}}
+  try{d.save(name);toast('Descargando formato PDF')}catch(e){toast('Este navegador bloqueó la descarga')}
+}
+$('bFmt').onclick=()=>$('bPdf').click();
 $('bPdf').onclick=()=>{a.area=$('area').value;a.sem=$('sem').value;a.fec=$('fec').value;if(!a.rows.some(r=>r.cumple))return toast('Aún no hay resultados para el reporte');save(true);pdf(a)};
 
 all();

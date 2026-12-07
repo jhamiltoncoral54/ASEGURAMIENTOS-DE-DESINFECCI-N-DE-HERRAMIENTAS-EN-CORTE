@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#2f7d3a">
+<link rel="icon" href="icon.svg">
 <title>Aseguramiento desinfección corte</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Schibsted+Grotesk:wght@400;600;700&display=swap" rel="stylesheet">
@@ -70,7 +73,7 @@ td.l{text-align:left}td img{height:34px;display:block;margin:auto}
 <body>
 <header>
   <h1>Aseguramiento de desinfección de herramientas en corte</h1>
-  <p>Flores Ubaté S.A.S · MIPE · Versión 2</p>
+  <p>Flores Ubaté S.A.S · MIPE · Versión 2 · <span id="net"></span></p>
 </header>
 <main>
   <div id="lockMsg"></div>
@@ -235,7 +238,7 @@ function donut(si,no){const c=document.createElement('canvas');c.width=c.height=
   const seg=(a0,a1,col)=>{if(a1<=a0)return;x.strokeStyle=col;x.beginPath();x.arc(200,200,140,a0*2*Math.PI-Math.PI/2,a1*2*Math.PI-Math.PI/2);x.stroke()};
   seg(0,f,'#2f7d3a');seg(f,1,'#c8371e');x.fillStyle='#141814';x.font='bold 58px sans-serif';x.textAlign='center';x.textBaseline='middle';x.fillText((t?Math.round(f*1000)/10:0)+'%',200,204);return c.toDataURL('image/png')}
 function pdf(h){
-  if(!window.jspdf){toast('No se pudo cargar el generador de PDF. Revisa la conexión.');return}
+  if(!window.jspdf){toast('El PDF necesita abrir la app una vez con internet. Tus datos están guardados.');return}
   const {jsPDF}=window.jspdf,d=new jsPDF({orientation:'landscape',unit:'mm',format:'a4'});
   const rows=h.rows.filter(r=>r.nombre||r.cumple),v=rows.filter(r=>r.cumple),si=v.filter(r=>r.cumple==='SI').length,no=v.length-si,pct=v.length?Math.round(si*1000/v.length)/10:0;
   d.setFillColor(47,125,58);d.rect(0,0,297,22,'F');d.setTextColor(255);d.setFont('helvetica','bold');d.setFontSize(14);
@@ -268,6 +271,10 @@ async function saveFile(d,name){
 $('bFmt').onclick=()=>$('bPdf').click();
 $('bPdf').onclick=()=>{a.area=$('area').value;a.sem=$('sem').value;a.fec=$('fec').value;if(!a.rows.some(r=>r.cumple))return toast('Aún no hay resultados para el reporte');save(true);pdf(a)};
 
+const net=()=>{$('net').textContent=navigator.onLine?'En línea':'Sin conexión: todo se guarda en este celular'};
+addEventListener('online',()=>{net();toast('Conexión recuperada')});addEventListener('offline',()=>{net();toast('Sin conexión: puedes seguir trabajando')});net();
+try{if('serviceWorker' in navigator&&location.hostname.endsWith('github.io'))navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}
+try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}
 all();
 }
 </script>
